@@ -4,14 +4,16 @@
 #' and renders per-student answer pages with:
 #'  - Absorbance vs time (faceted by rxn_condition)
 #'  - Michaelis-Menten (both conditions on one plot; optional nls fit)
-#'  - Lineweaver-Burke (both conditions on one plot; fitted lm lines)
+#'  - Lineweaver-Burk (both conditions on one plot; fitted lm lines)
 #'
 #' @param run_timestamp Timestamp string (YYYY-MM-DD_HHMMSS) from assignReactions().
 #' @param output_files One of "separate", "single", or "both". Default "single".
 #' @param project_path Path to the top-level project folder (defaults to the
 #'   path registered by [initialiseProject()], falling back to ".").
 #' @param verbose Logical; show progress messages (default TRUE).
-#' @return Invisibly TRUE.
+#' @return Invisibly TRUE. Also writes `answer_key.xlsx` to the answers folder:
+#'   one row per student with the assigned inhibition type and Km, and the
+#'   fitted Km and Vmax for both conditions (as shown on the answer sheets).
 #' @export
 generateAnswers <- function(
   run_timestamp,
@@ -107,8 +109,8 @@ generateAnswers <- function(
       .groups = "drop"
     )
 
-  # --- Optional MM (nls) fit per student+condition (best-effort, safe if fails) ----
-  # Not required, but nice to have for table; if it fails we return NA.
+  # --- Michaelis-Menten fit per student + condition (fit_mm, bounded at 0) ---
+  
   est_params <- rate_dat |>
     dplyr::group_by(student_id, rxn_substrate, rxn_condition) |>
     dplyr::summarise(
@@ -393,6 +395,64 @@ generateAnswers <- function(
     grDevices::dev.off()
     if (verbose) message("Wrote combined PDF: ", pdf_all)
   }
+
+  # --- Answer key spreadsheet -----------------------------------------------
+  assigned_km <- meta |>
+    dplyr::mutate(
+      condition = dplyr::if_else(
+        inhibition_actual == "no_inhibition",
+        "uninhibited",
+        "inhibited"
+      )
+    ) |>
+    dplyr::select(student_id, condition, Km) |>
+    tidyr::pivot_wider(
+      names_from = condition,
+      values_from = Km,
+      names_prefix = "Km_assigned_"
+    )
+  
+  answer_key <- est_params |>
+    dplyr::mutate(
+      condition = dplyr::if_else(
+        rxn_condition == "with_inhibitor",
+        "inhibited",
+        "uninhibited"
+      )
+    ) |>
+    dplyr::select(student_id, rxn_substrate, condition, Km, Vmax) |>
+    tidyr::pivot_wider(
+      names_from = condition,
+      values_from = c(Km, Vmax),
+      names_glue = "{.value}_{condition}"
+    )
+
+  answer_key <- answer_key |>
+    dplyr::left_join(
+      meta |>
+        dplyr::filter(inhibition_actual != "no_inhibition") |>
+        dplyr::distinct(student_id, inhibition_assigned = inhibition_actual),
+      by = "student_id"
+    ) |>
+    dplyr::left_join(
+      assigned_km,
+      by = "student_id"
+    ) |>
+    dplyr::select(
+      student_id,
+      rxn_substrate,
+      inhibition_assigned,
+      Km_assigned_uninhibited,
+      Km_assigned_inhibited,
+      Km_uninhibited,
+      Vmax_uninhibited,
+      Km_inhibited,
+      Vmax_inhibited
+    )
+  
+  key_file <- file.path(answers_dir, "answer_key.xlsx")
+  writexl::write_xlsx(answer_key, key_file)
+  if (verbose) message("Wrote answer key: ", key_file)  
 
   invisible(TRUE)
 }

@@ -154,9 +154,9 @@ generateAnswers <- function(
       ggplot2::geom_point() +
       ggplot2::labs(
         x = "Substrate concentration (mM)",
-        y = "Reaction rate (\u0394Abs/min)",
+        y = expression("Reaction rate (" * Delta * "Abs/min)"),
         title = "Michaelis-Menten plot",
-        colour = "Type of inhibition"
+        colour = "Condition"
       ) +
       ggplot2::theme_minimal() +
       theme(legend.position = "bottom")
@@ -248,9 +248,9 @@ generateAnswers <- function(
       ) +
       ggplot2::labs(
         x = "1 / [S] (1/mM)",
-        y = "1 / rate (min/\u0394Abs)",
+        y = expression("1 / rate (min/" * Delta * "Abs)"),
         title = "Lineweaver-Burk plot",
-        colour = "Type of inhibition"
+        colour = "Condition"
       ) +
       ggplot2::theme_minimal() +
       theme(legend.position = "bottom") +

@@ -18,7 +18,7 @@ The full path to the newly created project folder (invisibly).
 }
 \description{
 Creates a self-contained top-level project folder (default: "maudr_assignments")
-containing the subfolders \verb{data/}, \verb{code/}, and \verb{output/} (with
+containing the subfolders \verb{data/} and \verb{output/} (with
 \verb{assignments_output/} and \verb{answers_output/} inside).
 Works in both RStudio and Positron; no .Rproj file is created.
 }

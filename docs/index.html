@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>maudr • maudr</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="maudr">
 <meta name="description" content="R package that generates individualised enzyme kinetics assignments for students, with corresponding answer PDFs. Includes demo mode.
@@ -51,8 +51,7 @@
 <div class="section level2">
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p><strong>maudr</strong> is an R package designed to generate, distribute, and evaluate enzyme kinetics data for teaching and assessment in undergraduate biochemistry laboratory courses. It allows instructors to produce individualized, experimental datasets based on real enzyme parameters, complete with enzyme inhibition conditions, and to produce corresponding answers with visual summaries. The package uses yeast alcohol dehydrogenase with five alcohol substrates as a default enzyme, but can be extended to any enzyme for which basic processing parameters are known. The name of the package is a play on the name of <a href="https://en.wikipedia.org/wiki/Maud_Menten" class="external-link">Dr Maud Menten</a>, a Canadian biochemist who established fundamental principles of enzyme kinetics, along with Dr Leonor Michaelis.</p>
-<p>A typical use scenario of the package is for instructors to produce individual datasets for students that contain absorbance values for an inhibited and non-inhibited reaction of alcohol dehydrogenase over a range of substrate concentrations and with different inhibitors. Because individual datasets analysed by students would then require individual solutions to be calculated and visualised by instructors, the package also produces the plots and estimated Km and Vmax values from individual students’ datasets and comparisons of inhibited and non-inhibited conditions.</p>
+<p><strong>maudr</strong> is an R package designed to generate, distribute, and evaluate enzyme kinetics data for undergraduate teaching. A typical use scenario of the package is for instructors to produce individual datasets for students that contain absorbance values for an inhibited and non-inhibited reaction of alcohol dehydrogenase over a range of substrate concentrations and with different inhibitors. Because individual datasets analysed by students would then require individual solutions to be calculated and visualised by instructors, the package also produces the plots and estimated Km and Vmax values from individual students’ datasets and comparisons of inhibited and non-inhibited conditions.</p>
 <p>More information about the package is available on the <a href="https://jarekbryk.github.io/maudr/" class="external-link">maudr website</a> and in the vignette.</p>
 </div>
 <div class="section level2">
@@ -70,27 +69,11 @@
 <h3 id="introduction-1">Introduction<a class="anchor" aria-label="anchor" href="#introduction-1"></a>
 </h3>
 <p>The package uses enzyme kinetic parameters for <em>S. cerevisiae</em> alcohol dehydrogenase, as established in a <a href="https://www.jbc.org/article/S0021-9258(18)61419-X/pdf" class="external-link">1987 publication by Ganzhorn <em>et al.</em></a>. An Excel file with the parameters for ADH and its inhibitors is provided by default (<code>reaction_parameters.xlsx</code>), however, parameters for other enzymes and inhibitors can be provided by the user, as long as the column names remain unchanged (Fig. 1.):</p>
-<ul>
-<li><code>rxn_substrate</code></li>
-<li><code>Kcat</code></li>
-<li><code>Km</code></li>
-<li><code>Vmax</code></li>
-<li><code>enzyme_conc</code></li>
-<li><code>inhibition_actual</code></li>
-</ul>
 <div class="float">
 <img src="reference/figures/example_reaction_parameters_file.png" alt="Fig. 1.: Reaction parameters table (this is the default ADH table included with the package; it is also used in demo mode).  "><div class="figcaption">Fig. 1.: Reaction parameters table (this is the default ADH table included with the package; it is also used in demo mode).<br><br>
 </div>
 </div>
 <p>If the default parameters are used, the only input file required for the package is an Excel file with a list of students for whom the datasets will be generated and analysed. This file must have one row per student, with the following column headers (Fig. 2.):</p>
-<ul>
-<li>
-<code>student_no</code> – unique student ID (e.g. “u123456”)</li>
-<li>
-<code>first_name</code> – student’s first name</li>
-<li>
-<code>surname</code> – student’s surname</li>
-</ul>
 <div class="float">
 <img src="reference/figures/example_student_list_file.png" alt="Fig. 2.: Example student list (this list is included for the demo mode).  "><div class="figcaption">Fig. 2.: Example student list (this list is included for the demo mode).<br><br>
 </div>
@@ -100,7 +83,7 @@
 <div class="section level2">
 <h2 id="gear-process">⚙️ Process<a class="anchor" aria-label="anchor" href="#gear-process"></a>
 </h2>
-<p>The package has four main functions to produce students’ datasets and analysis of their results; the functions should be used in order. They are meant to be used in order and are not pipeable on purpose, to enable instructors to inspect the output after each step.</p>
+<p>The package has four main functions, meant to be used in order. They are deliberately not pipeable, so instructors can inspect the output after each step.</p>
 <div class="section level3">
 <h3 id="initialiseproject">
 <code>initialiseProject()</code><a class="anchor" aria-label="anchor" href="#initialiseproject"></a>
@@ -111,7 +94,7 @@
 <h3 id="assignreactions">
 <code>assignReactions()</code><a class="anchor" aria-label="anchor" href="#assignreactions"></a>
 </h3>
-<p>Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the <code>reaction_parameters.xlsx file</code>. This table is deposited in the <code>output/assignments_output</code> folder in the top-level project folder created by <code><a href="reference/initialiseProject.html">initialiseProject()</a></code>.</p>
+<p>Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the <code>reaction_parameters.xlsx file</code>. This table is deposited in the <code>output/assignments_output</code> folder in the top-level project folder created by <code><a href="reference/initialiseProject.html">initialiseProject()</a></code>. A random seed is chosen for each run (unless one is provided) and saved in the metadata, so any run can be repeated exactly.</p>
 <p>If neither of the input files are provided, this function runs in a demo mode, using a provided list of four imaginary students and enzyme parameters for the ADH to proceed.</p>
 <p>The output of <code><a href="reference/assignReactions.html">assignReactions()</a></code> is a list with a timestamp and the metadata table with student-reaction assignments. The timestamp is used as an input for the next function and serves as a unique identifier for each run of the package.</p>
 </div>
@@ -119,7 +102,7 @@
 <h3 id="generateassignments">
 <code>generateAssignments()</code><a class="anchor" aria-label="anchor" href="#generateassignments"></a>
 </h3>
-<p>Takes the timestamp from <code><a href="reference/assignReactions.html">assignReactions()</a></code> as input (and, invisibly, the student-reaction assignments table) and produces Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. The files are deposited in the <code>output/assignments_output</code> folder with a given timestamp.</p>
+<p>Takes the timestamp from <code><a href="reference/assignReactions.html">assignReactions()</a></code> as input (and, invisibly, the student-reaction assignments table) and produces Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. A small amount of random noise (SD 0.0025 absorbance units by default, readings capped at 0) makes every student’s file unique while keeping the inhibition type clear. The files are deposited in the <code>output/assignments_output</code> folder with a given timestamp.</p>
 <div class="float">
 <img src="reference/figures/example_student_assignment_file.png" alt="Fig. 3.: Example student assignment file.  "><div class="figcaption">Fig. 3.: Example student assignment file.<br><br>
 </div>
@@ -129,13 +112,8 @@
 <h3 id="generateanswers">
 <code>generateAnswers()</code><a class="anchor" aria-label="anchor" href="#generateanswers"></a>
 </h3>
-<p>Takes the timestamp as input (and, invisibly, all the student-specific files) and produces PDF file with the results of the analysis of students’ data. The results include plots of:</p>
-<ul>
-<li>absorbance vs time (for inhibited and non-inhibited reactions)</li>
-<li>Michaelis-Menten curves (for inhibited and non-inhibited reactions)</li>
-<li>Lineweaver-Burk (for inhibited and non-inhibited reactions, with regression equations)</li>
-</ul>
-<p>The PDF files can be generated individually for each student as separate files, or all together in a single file, or both. The PDF files are deposited in the <code>output/assignments_output</code> folder with a given timestamp.</p>
+<p>Takes the timestamp as input and produces a PDF answer sheet for each student’s data: absorbance vs time, Michaelis-Menten and Lineweaver-Burk plots, and the estimated Km and Vmax. The PDFs can be generated individually for each student, all together in a single file, or both. It also writes <code>answer_key.xlsx</code>, one row per student with the assigned inhibition type and Km and the fitted Km and Vmax, for marking. Everything is deposited in the <code>output/answers_output</code> folder with a given timestamp.</p>
+<p>Km and Vmax are estimated by non-linear fitting of the Michaelis-Menten equation. Students who calculate them from a Lineweaver-Burk plot (e.g. in Excel) may get values that differ by a few percent.</p>
 <div class="float">
 <img src="reference/figures/example_answer_file.png" alt="Fig. 4.: Example answer file.  "><div class="figcaption">Fig. 4.: Example answer file.<br><br>
 </div>
@@ -150,11 +128,36 @@
 <span></span>
 <span><span class="fu"><a href="reference/initialiseProject.html">initialiseProject</a></span><span class="op">(</span>path <span class="op">=</span> <span class="st">"~/Desktop"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">setup</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignReactions.html">assignReactions</a></span><span class="op">(</span>student_file <span class="op">=</span> <span class="st">"~/Documents/students_file.xlsx"</span>, project_path <span class="op">=</span> <span class="st">"~/Desktop/maudr_assignments"</span><span class="op">)</span> <span class="co"># students_file.xlsx is copied into the data folder in the top level folder; the default reaction_parameters.xlsx is used.</span></span>
+<span><span class="co"># students_file.xlsx is copied into the data folder;</span></span>
+<span><span class="co"># the default reaction_parameters.xlsx is used</span></span>
+<span><span class="va">setup</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignReactions.html">assignReactions</a></span><span class="op">(</span>student_file <span class="op">=</span> <span class="st">"~/Documents/students_file.xlsx"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/generateAssignments.html">generateAssignments</a></span><span class="op">(</span>run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span><span class="op">)</span> <span class="co"># Assignments (one Excel file per student) will be deposited in the output/assignment_output folder</span></span>
+<span><span class="co"># One Excel file per student, in output/assignments_output</span></span>
+<span><span class="fu"><a href="reference/generateAssignments.html">generateAssignments</a></span><span class="op">(</span>run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/generateAnswers.html">generateAnswers</a></span><span class="op">(</span>run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span>, output_files <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span> <span class="co"># Assignments (one PDF file per student plus a single PDf with answers with all students' datasets) will be deposited in the output/answers_output folder</span></span></code></pre></div>
+<span><span class="co"># Answer PDFs (one per student plus one combined) and answer_key.xlsx,</span></span>
+<span><span class="co"># in output/answers_output</span></span>
+<span><span class="fu"><a href="reference/generateAnswers.html">generateAnswers</a></span><span class="op">(</span></span>
+<span>  run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span>,</span>
+<span>  output_files <span class="op">=</span> <span class="st">"both"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="file_folder-example-directory">📁 Example directory<a class="anchor" aria-label="anchor" href="#file_folder-example-directory"></a>
+</h2>
+<pre><code>maudr_assignments/
+├── data/
+└── output/
+    ├── assignments_output/
+    │   └── &lt;timestamp&gt;/
+    │       ├── setup_metadata.xlsx          &lt;- assignments and seed (instructor only)
+    │       └── &lt;student&gt;_data.xlsx          &lt;- give these to students
+    └── answers_output/
+        └── &lt;timestamp&gt;/
+            ├── answers_all_students.pdf     &lt;- answer sheets
+            ├── &lt;student&gt;_answers.pdf        (if output_files = "separate" or "both")
+            └── answer_key.xlsx              &lt;- marking spreadsheet</code></pre>
+<p>Each run has its own timestamped folder, so files from different runs never mix.</p>
 </div>
 <div class="section level2">
 <h2 id="muscle-acknowledgements">💪🏽 Acknowledgements<a class="anchor" aria-label="anchor" href="#muscle-acknowledgements"></a>

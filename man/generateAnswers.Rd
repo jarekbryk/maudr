@@ -12,7 +12,7 @@ generateAnswers(
 )
 }
 \arguments{
-\item{run_timestamp}{Timestamp string (YYYY-MM-DD_HHMM) from assignReactions().}
+\item{run_timestamp}{Timestamp string (YYYY-MM-DD_HHMMSS) from assignReactions().}
 
 \item{output_files}{One of "separate", "single", or "both". Default "single".}
 
@@ -22,7 +22,9 @@ path registered by \code{\link[=initialiseProject]{initialiseProject()}}, fallin
 \item{verbose}{Logical; show progress messages (default TRUE).}
 }
 \value{
-Invisibly TRUE.
+Invisibly TRUE. Also writes \code{answer_key.xlsx} to the answers folder:
+one row per student with the assigned inhibition type and Km, and the
+fitted Km and Vmax for both conditions (as shown on the answer sheets).
 }
 \description{
 Reads student assignment files, estimates rates and (optionally) Km/Vmax,
@@ -30,6 +32,6 @@ and renders per-student answer pages with:
 \itemize{
 \item Absorbance vs time (faceted by rxn_condition)
 \item Michaelis-Menten (both conditions on one plot; optional nls fit)
-\item Lineweaver-Burke (both conditions on one plot; fitted lm lines)
+\item Lineweaver-Burk (both conditions on one plot; fitted lm lines)
 }
 }

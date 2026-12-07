@@ -4,14 +4,16 @@
 #' and renders per-student answer pages with:
 #'  - Absorbance vs time (faceted by rxn_condition)
 #'  - Michaelis-Menten (both conditions on one plot; optional nls fit)
-#'  - Lineweaver-Burke (both conditions on one plot; fitted lm lines)
+#'  - Lineweaver-Burk (both conditions on one plot; fitted lm lines)
 #'
-#' @param run_timestamp Timestamp string (YYYY-MM-DD_HHMM) from assignReactions().
+#' @param run_timestamp Timestamp string (YYYY-MM-DD_HHMMSS) from assignReactions().
 #' @param output_files One of "separate", "single", or "both". Default "single".
 #' @param project_path Path to the top-level project folder (defaults to the
 #'   path registered by [initialiseProject()], falling back to ".").
 #' @param verbose Logical; show progress messages (default TRUE).
-#' @return Invisibly TRUE.
+#' @return Invisibly TRUE. Also writes `answer_key.xlsx` to the answers folder:
+#'   one row per student with the assigned inhibition type and Km, and the
+#'   fitted Km and Vmax for both conditions (as shown on the answer sheets).
 #' @export
 generateAnswers <- function(
   run_timestamp,
@@ -107,42 +109,12 @@ generateAnswers <- function(
       .groups = "drop"
     )
 
-  # --- Optional MM (nls) fit per student+condition (best-effort, safe if fails) ----
-  # Not required, but nice to have for table; if it fails we return NA.
+  # --- Michaelis-Menten fit per student + condition (fit_mm, bounded at 0) ---
+  
   est_params <- rate_dat |>
     dplyr::group_by(student_id, rxn_substrate, rxn_condition) |>
     dplyr::summarise(
-      {
-        df <- dplyr::pick(substrate_conc, rate) |>
-          dplyr::filter(substrate_conc > 0, is.finite(rate), rate >= 0)
-
-        if (nrow(df) < 3) {
-          tibble::tibble(Km = NA_real_, Vmax = NA_real_)
-        } else {
-          tryCatch(
-            {
-              start <- list(
-                Vmax = max(df$rate, na.rm = TRUE),
-                Km = stats::median(df$substrate_conc, na.rm = TRUE)
-              )
-              fit <- stats::nls(
-                rate ~ Vmax * substrate_conc / (Km + substrate_conc),
-                data = df,
-                start = start,
-                control = list(warnOnly = TRUE)
-              )
-              pars <- coef(fit)
-              tibble::tibble(
-                Km = round(pars[["Km"]], 3),
-                Vmax = round(pars[["Vmax"]], 3)
-              )
-            },
-            error = function(e) {
-              tibble::tibble(Km = NA_real_, Vmax = NA_real_)
-            }
-          )
-        }
-      },
+      fit_mm(dplyr::pick(substrate_conc, rate)),
       .groups = "drop"
     )
 
@@ -182,9 +154,9 @@ generateAnswers <- function(
       ggplot2::geom_point() +
       ggplot2::labs(
         x = "Substrate concentration (mM)",
-        y = "Reaction rate (\u0394Abs/min)",
+        y = expression("Reaction rate (" * Delta * "Abs/min)"),
         title = "Michaelis-Menten plot",
-        colour = "Type of inhibition"
+        colour = "Condition"
       ) +
       ggplot2::theme_minimal() +
       theme(legend.position = "bottom")
@@ -254,16 +226,31 @@ generateAnswers <- function(
     xmax <- max(df_lb$x, na.rm = TRUE)
     pad <- 0.1 * (xmax - xmin)
     xlim <- c(xmin - pad, xmax + pad)
-
+    
+    ymax <- max(df_lb$y, na.rm = TRUE)
+    ylim <- c(-0.1 * ymax, ymax * 1.05)
+    
     ggplot2::ggplot(df_lb, ggplot2::aes(x = x, y = y, colour = rxn_condition)) +
+      ggplot2::geom_hline(yintercept = 0, colour = "grey50") +
+      ggplot2::geom_vline(xintercept = 0, colour = "grey50") +
+      ggplot2::geom_abline(
+        data = fits,
+        ggplot2::aes(
+          intercept = intercept,
+          slope = slope,
+          colour = rxn_condition
+        )
+      ) +
       ggplot2::geom_point() +
-      ggplot2::geom_smooth(method = "lm", se = FALSE, fullrange = TRUE) +
-      ggplot2::coord_cartesian(xlim = xlim) +
+      ggplot2::coord_cartesian(
+        xlim = xlim,
+        ylim = ylim
+      ) +
       ggplot2::labs(
         x = "1 / [S] (1/mM)",
-        y = "1 / rate (min/\u0394Abs)",
+        y = expression("1 / rate (min/" * Delta * "Abs)"),
         title = "Lineweaver-Burk plot",
-        colour = "Type of inhibition"
+        colour = "Condition"
       ) +
       ggplot2::theme_minimal() +
       theme(legend.position = "bottom") +
@@ -408,6 +395,64 @@ generateAnswers <- function(
     grDevices::dev.off()
     if (verbose) message("Wrote combined PDF: ", pdf_all)
   }
+
+  # --- Answer key spreadsheet -----------------------------------------------
+  assigned_km <- meta |>
+    dplyr::mutate(
+      condition = dplyr::if_else(
+        inhibition_actual == "no_inhibition",
+        "uninhibited",
+        "inhibited"
+      )
+    ) |>
+    dplyr::select(student_id, condition, Km) |>
+    tidyr::pivot_wider(
+      names_from = condition,
+      values_from = Km,
+      names_prefix = "Km_assigned_"
+    )
+  
+  answer_key <- est_params |>
+    dplyr::mutate(
+      condition = dplyr::if_else(
+        rxn_condition == "with_inhibitor",
+        "inhibited",
+        "uninhibited"
+      )
+    ) |>
+    dplyr::select(student_id, rxn_substrate, condition, Km, Vmax) |>
+    tidyr::pivot_wider(
+      names_from = condition,
+      values_from = c(Km, Vmax),
+      names_glue = "{.value}_{condition}"
+    )
+
+  answer_key <- answer_key |>
+    dplyr::left_join(
+      meta |>
+        dplyr::filter(inhibition_actual != "no_inhibition") |>
+        dplyr::distinct(student_id, inhibition_assigned = inhibition_actual),
+      by = "student_id"
+    ) |>
+    dplyr::left_join(
+      assigned_km,
+      by = "student_id"
+    ) |>
+    dplyr::select(
+      student_id,
+      rxn_substrate,
+      inhibition_assigned,
+      Km_assigned_uninhibited,
+      Km_assigned_inhibited,
+      Km_uninhibited,
+      Vmax_uninhibited,
+      Km_inhibited,
+      Vmax_inhibited
+    )
+  
+  key_file <- file.path(answers_dir, "answer_key.xlsx")
+  writexl::write_xlsx(answer_key, key_file)
+  if (verbose) message("Wrote answer key: ", key_file)  
 
   invisible(TRUE)
 }

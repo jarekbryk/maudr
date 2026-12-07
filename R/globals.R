@@ -39,5 +39,14 @@ utils::globalVariables(c(
   "slope",
   # generateAnswers plotLB: ggpmisc after_stat computed variables
   "eq.label",
-  "rr.label"
+  "rr.label",
+  # generateAnswers answer key: pivoted columns
+  "condition",
+  "inhibition_assigned",
+  "Km_assigned_uninhibited",
+  "Km_assigned_inhibited",
+  "Km_uninhibited",
+  "Vmax_uninhibited",
+  "Km_inhibited",
+  "Vmax_inhibited"
 ))

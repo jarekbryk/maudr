@@ -29,7 +29,7 @@ If the default parameters are used, the only input file required for the package
 
 ## ⚙️ Process
 
-The package has four main functions to produce students' datasets and analysis of their results; the functions should be used in order. They are meant to be used in order and are not pipeable on purpose, to enable instructors to inspect the output after each step.
+The package has four main functions, meant to be used in order. They are deliberately not pipeable, so instructors can inspect the output after each step.
 
 ### `initialiseProject()`
 
@@ -37,7 +37,7 @@ Sets up a top-level folder (default location: current folder) where the input da
 
 ### `assignReactions()`
 
-Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the `reaction_parameters.xlsx file`. This table is deposited in the `output/assignments_output` folder in the top-level project folder created by `initialiseProject()`.
+Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the `reaction_parameters.xlsx file`. This table is deposited in the `output/assignments_output` folder in the top-level project folder created by `initialiseProject()`. A random seed is chosen for each run (unless one is provided) and saved in the metadata, so any run can be repeated exactly.
 
 If neither of the input files are provided, this function runs in a demo mode, using a provided list of four imaginary students and enzyme parameters for the ADH to proceed.
 
@@ -45,13 +45,15 @@ The output of `assignReactions()` is a list with a timestamp and the metadata ta
 
 ### `generateAssignments()`
 
-Takes the timestamp from `assignReactions()` as input (and, invisibly, the student-reaction assignments table) and produces Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. The files are deposited in the  `output/assignments_output` folder with a given timestamp.
+Takes the timestamp from `assignReactions()` as input (and, invisibly, the student-reaction assignments table) and produces Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. A small amount of random noise (SD 0.0025 absorbance units by default, readings capped at 0) makes every student's file unique while keeping the inhibition type clear. The files are deposited in the  `output/assignments_output` folder with a given timestamp.
 
 ![Fig. 3.: Example student assignment file.<br/><br/>](man/figures/example_student_assignment_file.png)
 
 ### `generateAnswers()`
 
-Takes the timestamp as input (and, invisibly, all the student-specific files) and produces PDF file with the results of the analysis of students' data. The PDF files can be generated individually for each student as separate files, or all together in a single file, or both. The PDF files are deposited in the `output/assignments_output` folder with a given timestamp.
+Takes the timestamp as input and produces a PDF answer sheet for each student's data: absorbance vs time, Michaelis-Menten and Lineweaver-Burk plots, and the estimated Km and Vmax. The PDFs can be generated individually for each student, all together in a single file, or both. It also writes `answer_key.xlsx`, one row per student with the assigned inhibition type and Km and the fitted Km and Vmax, for marking. Everything is deposited in the `output/answers_output` folder with a given timestamp.
+
+Km and Vmax are estimated by non-linear fitting of the Michaelis-Menten equation. Students who calculate them from a Lineweaver-Burk plot (e.g. in Excel) may get values that differ by a few percent.
 
 ![Fig. 4.: Example answer file.<br/><br/>](man/figures/example_answer_file.png)
 
@@ -63,12 +65,39 @@ library(maudr)
 
 initialiseProject(path = "~/Desktop")
 
-setup <- assignReactions(student_file = "~/Documents/students_file.xlsx") # students_file.xlsx is copied into the data folder in the top level folder; the default reaction_parameters.xlsx is used.
+# students_file.xlsx is copied into the data folder;
+# the default reaction_parameters.xlsx is used
+setup <- assignReactions(student_file = "~/Documents/students_file.xlsx")
 
-generateAssignments(run_timestamp = setup$timestamp, use_jitter = FALSE) # Assignments (one Excel file per student) will be deposited in the output/assignment_output folder
+# One Excel file per student, in output/assignments_output
+generateAssignments(run_timestamp = setup$timestamp)
 
-generateAnswers(run_timestamp = setup$timestamp, output_files = "both") # Assignments (one PDF file per student plus a single PDf with answers with all students' datasets) will be deposited in the output/answers_output folder
+# Answer PDFs (one per student plus one combined) and answer_key.xlsx,
+# in output/answers_output
+generateAnswers(
+  run_timestamp = setup$timestamp,
+  output_files = "both"
+)
 ```
+
+## 📁 Example directory
+
+```
+maudr_assignments/
+├── data/
+└── output/
+    ├── assignments_output/
+    │   └── <timestamp>/
+    │       ├── setup_metadata.xlsx          <- assignments and seed (instructor only)
+    │       └── <student>_data.xlsx          <- give these to students
+    └── answers_output/
+        └── <timestamp>/
+            ├── answers_all_students.pdf     <- answer sheets
+            ├── <student>_answers.pdf        (if output_files = "separate" or "both")
+            └── answer_key.xlsx              <- marking spreadsheet
+```
+
+Each run has its own timestamped folder, so files from different runs never mix.
 
 ## 💪🏽 Acknowledgements
 

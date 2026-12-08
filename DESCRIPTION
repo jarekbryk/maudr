@@ -2,28 +2,27 @@ Package: maudr
 Type: Package
 Title: Generation of enzyme kinetics datasets
 Version: 0.4.5
-Authors@R: c(person("Jarek", "Bryk", email = "j.bryk@hud.ac.uk", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-2791-9709")), person("Lewis", "Ward", role = "aut"), person("Richard", "Bingham", role = "aut"), person("Wayne-hon", "Lau", role = "ctb"), person("Shamus", "Burns", role = "ctb"))
+Authors@R: c(person("Jarek", "Bryk", email = "j.bryk@hud.ac.uk", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-2791-9709")), person("Lewis", "Ward", role = "aut"), person("Richard", "Bingham", role = "aut", comment = c(ORCID = "0000-0003-3805-0364")), person("Wayne-hon", "Lau", role = "ctb"), person("Shamus", "Burns", role = "ctb"))
 Description: R package that generates individualised enzyme kinetics assignments for students, with corresponding answer PDFs. Includes demo mode.
 License: MIT + file LICENSE
 URL: https://github.com/jarekbryk/maudr
 BugReports: https://github.com/jarekbryk/maudr/issues
 Encoding: UTF-8
-StagedInstall: no
 Depends:
   R (>= 4.1)
 Imports:
-    dplyr,
+    dplyr (>= 1.1.0),
     ggplot2,
+    ggpmisc,
     gridExtra,
-    purrr,
+    purrr (>= 1.0.0),
     readxl,
-    writexl,
+    stringr,
     tibble,
     tidyr,
-    stringr, 
-    readr,
     tidyselect,
-    ggpmisc
+    withr,
+    writexl
 Suggests:
     testthat (>= 3.0.0),
     knitr,

@@ -17,7 +17,8 @@ assignReactions(
 with columns \code{student_no}, \code{first_name}, and \code{surname}.}
 
 \item{enzyme_file}{Optional path to Excel file containing enzyme
-parameters (e.g. \code{reaction_parameters.xlsx}).}
+parameters, with columns \code{rxn_substrate}, \code{inhibition_actual}, \code{Km} and
+\code{Vmax} (e.g. \code{reaction_parameters.xlsx}).}
 
 \item{project_path}{Path to the top-level project folder created by
 \code{\link[=initialiseProject]{initialiseProject()}}. Defaults to the path registered by the most recent
@@ -46,6 +47,11 @@ a metadata Excel file to the timestamped \code{assignments_output} folder.
 \details{
 If no input files are provided, demo datasets bundled with the package
 are used automatically.
+
+Each student is identified by \code{student_no} and \code{first_name} (for example
+\code{U123444_MAUD}); these identifiers must be unique. The enzyme parameters
+file must contain a row for every combination of substrate and inhibition
+type, including a \code{"no_inhibition"} row for each substrate.
 }
 \examples{
 \dontrun{

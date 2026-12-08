@@ -9,10 +9,16 @@
 #' If no input files are provided, demo datasets bundled with the package
 #' are used automatically.
 #'
+#' Each student is identified by `student_no` and `first_name` (for example
+#' `U123444_MAUD`); these identifiers must be unique. The enzyme parameters
+#' file must contain a row for every combination of substrate and inhibition
+#' type, including a `"no_inhibition"` row for each substrate.
+#'
 #' @param student_file Optional path to Excel file containing student list
 #'   with columns `student_no`, `first_name`, and `surname`.
 #' @param enzyme_file Optional path to Excel file containing enzyme
-#'   parameters (e.g. `reaction_parameters.xlsx`).
+#'   parameters, with columns `rxn_substrate`, `inhibition_actual`, `Km` and
+#'   `Vmax` (e.g. `reaction_parameters.xlsx`).
 #' @param project_path Path to the top-level project folder created by
 #'   [initialiseProject()]. Defaults to the path registered by the most recent
 #'   call to [initialiseProject()], falling back to the current working directory.
@@ -40,111 +46,122 @@ assignReactions <- function(
   seed = NULL,
   verbose = TRUE
 ) {
-  # Ensure project folder structure exists
-  # initialiseProject(path = project_path, verbose = FALSE)
+  check_project(project_path)
 
-  # Create timestamped subfolder for this run
-  timestamp <- make_timestamp(
-    file.path(project_path, "output", "assignments_output")
-  )
-  assignment_dir <- file.path(
+  # --- Load and check input files -------------------------------------------
+  students <- read_input(
+    student_file,
+    "student_names.xlsx",
+    "student file",
     project_path,
-    "output",
-    "assignments_output",
-    timestamp
+    verbose
   )
-  dir.create(assignment_dir, recursive = TRUE, showWarnings = FALSE)
-
-  # --- Load student file -----------------------------------------------------
-  if (is.null(student_file)) {
-    demo_student <- system.file(
-      "extdata",
-      "student_names.xlsx",
-      package = "maudr"
-    )
-    if (demo_student == "") {
-      stop("Demo student file missing in package inst/extdata.")
-    }
-    students <- readxl::read_excel(demo_student)
-    if (verbose) message("Using bundled demo student file.")
-  } else {
-    students <- readxl::read_excel(student_file)
-    file.copy(
-      student_file,
-      file.path(project_path, "data", basename(student_file)),
-      overwrite = TRUE
-    )
-    if (verbose) message("Copied student file to data/ folder.")
-  }
-
-  # --- Load enzyme parameters file ------------------------------------------
-  if (is.null(enzyme_file)) {
-    demo_enzyme <- system.file(
-      "extdata",
-      "reaction_parameters.xlsx",
-      package = "maudr"
-    )
-    if (demo_enzyme == "") {
-      stop("Demo enzyme file missing in package inst/extdata.")
-    }
-    enzymes <- readxl::read_excel(demo_enzyme)
-    if (verbose) message("Using bundled demo enzyme parameters.")
-  } else {
-    enzymes <- readxl::read_excel(enzyme_file)
-    file.copy(
-      enzyme_file,
-      file.path(project_path, "data", basename(enzyme_file)),
-      overwrite = TRUE
-    )
-    if (verbose) message("Copied enzyme parameters file to data/ folder.")
-  }
+  enzymes <- read_input(
+    enzyme_file,
+    "reaction_parameters.xlsx",
+    "enzyme parameters file",
+    project_path,
+    verbose
+  )
+  check_columns(
+    students,
+    c("student_no", "first_name", "surname"),
+    "Student file"
+  )
+  check_columns(
+    enzymes,
+    c("rxn_substrate", "inhibition_actual", "Km", "Vmax"),
+    "Enzyme parameters file"
+  )
 
   # --- Prepare student IDs ---------------------------------------------------
   students <- students |>
     dplyr::mutate(
-      student_id = stringr::str_trim(
-        toupper(paste(student_no, first_name, sep = "_"))
-      )
+      student_id = stringr::str_c(student_no, first_name, sep = "_") |>
+        stringr::str_squish() |>
+        stringr::str_replace_all("\\s", "_") |>
+        stringr::str_to_upper()
     )
 
-  # --- Random assignment of reaction conditions ----------------------------------------------
+  duplicated_ids <- unique(students$student_id[duplicated(students$student_id)])
+  if (length(duplicated_ids) > 0) {
+    stop(
+      "Student IDs (student_no + first_name) must be unique. Duplicated: ",
+      toString(duplicated_ids)
+    )
+  }
+
+  # --- Check every substrate has every condition -----------------------------
+  rxn_substr <- unique(enzymes$rxn_substrate)
+  inh_types <- setdiff(unique(enzymes$inhibition_actual), "no_inhibition")
+  if (length(inh_types) == 0) {
+    stop("Enzyme parameters file needs at least one inhibition type.")
+  }
+
+  missing_rows <- tidyr::expand_grid(
+    rxn_substrate = rxn_substr,
+    inhibition_actual = c(inh_types, "no_inhibition")
+  ) |>
+    dplyr::anti_join(enzymes, by = c("rxn_substrate", "inhibition_actual"))
+  if (nrow(missing_rows) > 0) {
+    stop(
+      "Enzyme parameters file has no row for: ",
+      toString(stringr::str_c(
+        missing_rows$rxn_substrate,
+        missing_rows$inhibition_actual,
+        sep = " + "
+      ))
+    )
+  }
+
+  # --- Random assignment of reaction conditions ------------------------------
   if (is.null(seed)) {
     seed <- sample.int(999999, 1)
   }
   if (verbose) {
     message("Using seed ", seed, " (saved in setup_metadata.xlsx)")
   }
-  
-  set.seed(seed)
 
-  rxn_substr <- unique(enzymes$rxn_substrate)
-  inh_types <- setdiff(unique(enzymes$inhibition_actual), "no_inhibition")
+  # Create timestamped subfolder for this run
+  timestamp <- make_timestamp(
+    file.path(project_path, "output", "assignments_output")
+  )
+  assignment_dir <- assignment_path(project_path, timestamp)
+  dir.create(assignment_dir, recursive = TRUE, showWarnings = FALSE)
 
-  # Each student gets one substrate + one inhibition type
-  metadata <- students |>
-    dplyr::mutate(
-      rxn_substrate = sample(rxn_substr, dplyr::n(), replace = TRUE),
-      inhibition_actual = sample(inh_types, dplyr::n(), replace = TRUE)
-    ) |>
+  # Each student gets one substrate + one inhibition type, plus a paired
+  # uninhibited reaction with the same substrate
+  metadata <- withr::with_seed(
+    seed,
+    students |>
+      dplyr::mutate(
+        rxn_substrate = sample(rxn_substr, dplyr::n(), replace = TRUE),
+        inhibition_actual = sample(inh_types, dplyr::n(), replace = TRUE)
+      )
+  ) |>
     tidyr::uncount(2, .id = "id") |>
     dplyr::mutate(
-      inhibition_actual = ifelse(id == 2, "no_inhibition", inhibition_actual)
+      inhibition_actual = dplyr::if_else(
+        id == 2,
+        "no_inhibition",
+        inhibition_actual
+      )
     ) |>
     dplyr::select(-student_no, -first_name, -surname, -id) |>
-    dplyr::left_join(enzymes, by = c("rxn_substrate", "inhibition_actual"))
-
-  # --- Add run metadata ------------------------------------------------------
-  meta_out <- metadata |>
+    dplyr::left_join(
+      enzymes,
+      by = c("rxn_substrate", "inhibition_actual"),
+      relationship = "many-to-one"
+    ) |>
     dplyr::mutate(seed = seed, timestamp = timestamp)
 
   # --- Write metadata Excel file --------------------------------------------
   meta_path <- file.path(assignment_dir, "setup_metadata.xlsx")
-  writexl::write_xlsx(meta_out, meta_path)
+  writexl::write_xlsx(metadata, meta_path)
 
   if (verbose) {
     message("Reaction assignments saved to: ", normalizePath(meta_path))
   }
 
-  # Return summary invisibly
-  invisible(list(timestamp = timestamp, metadata = meta_out))
+  invisible(list(timestamp = timestamp, metadata = metadata))
 }

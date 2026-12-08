@@ -42,8 +42,8 @@ added to each absorbance reading, in absorbance units (default 0.0025).
 Readings are capped at 0.}
 }
 \value{
-Invisibly returns TRUE after writing all student assignment files
-and updating metadata.
+Invisibly returns TRUE after writing one \verb{<student_id>_data.xlsx}
+file per student to the run's \code{assignments_output} folder.
 }
 \description{
 Reads the setup metadata (from \code{\link[=assignReactions]{assignReactions()}}) and produces per-student
@@ -52,6 +52,13 @@ both inhibited and uninhibited conditions in one sheet. The true inhibition
 type remains in the instructor metadata.
 }
 \details{
-Random measurement noise ("jitter") is optionally applied per student in a
-reproducible way based on the run seed and student ID.
+Random measurement noise ("jitter") is optionally added to every reading,
+reproducibly, using the seed saved in the run's metadata.
+}
+\examples{
+\dontrun{
+proj <- initialiseProject()
+setup <- assignReactions(project_path = proj)
+generateAssignments(run_timestamp = setup$timestamp, project_path = proj)
+}
 }

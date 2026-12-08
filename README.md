@@ -19,7 +19,7 @@ remotes::install_github("jarekbryk/maudr")
 
 ### Introduction
 
-The package uses enzyme kinetic parameters for _S. cerevisiae_ alcohol dehydrogenase, as established in a [1987 publication by Ganzhorn _et al._](https://www.jbc.org/article/S0021-9258(18)61419-X/pdf). An Excel file with the parameters for ADH and its inhibitors is provided by default (`reaction_parameters.xlsx`), however, parameters for other enzymes and inhibitors can be provided by the user, as long as the column names remain unchanged (Fig. 1.). The table needs a row for every substrate with every inhibition type, plus a `no_inhibition` row for each substrate:
+The package uses enzyme kinetic parameters for _S. cerevisiae_ alcohol dehydrogenase, as established in a [1987 publication by Ganzhorn _et al._](https://www.jbc.org/article/S0021-9258(18)61419-X/pdf). An Excel file with the parameters for ADH and its inhibitors is provided by default (`reaction_parameters.xlsx`), however, parameters for other enzymes and inhibitors can be provided by the user, as long as the column names remain unchanged (Fig. 1.). The table needs a row for every substrate with every inhibition type, plus a `no_inhibition` row for each substrate. `Vmax` is the maximal reaction rate, in units of product concentration per unit of time. In the default table it is calculated as `Kcat × enzyme_conc × 4`, because yeast alcohol dehydrogenase has four active sites; for another enzyme, use its own number of active sites:
 
 ![Fig. 1.: Reaction parameters table (this is the default ADH table included with the package; it is also used in demo mode).<br/><br/>](man/figures/example_reaction_parameters_file.png)
 

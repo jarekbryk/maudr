@@ -169,6 +169,8 @@ generateAnswers(run_timestamp = setup$timestamp, output_files = "both")
 
 To use an enzyme other than ADH, provide a custom `enzyme_file` with the required columns. The `inhibition_actual` column must contain at least one inhibition type, and the table needs a row for every substrate with every inhibition type, plus a `"no_inhibition"` row for each substrate (the uninhibited reaction). `assignReactions()` stops with an error naming any missing rows.
 
+`Vmax` is the maximal reaction rate, in units of product concentration per unit of time. In the default ADH table it is calculated as `Kcat × enzyme_conc × 4`, because yeast alcohol dehydrogenase has four active sites. For another enzyme, multiply by its own number of active sites.
+
 ---
 
 ## Reproducibility

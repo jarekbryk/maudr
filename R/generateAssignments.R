@@ -5,8 +5,8 @@
 #' both inhibited and uninhibited conditions in one sheet. The true inhibition
 #' type remains in the instructor metadata.
 #'
-#' Random measurement noise ("jitter") is optionally applied per student in a
-#' reproducible way based on the run seed and student ID.
+#' Random measurement noise ("jitter") is optionally added to every reading,
+#' reproducibly, using the seed saved in the run's metadata.
 #'
 #' @param run_timestamp Timestamp string (YYYY-MM-DD_HHMMSS) from [assignReactions()].
 #' @param project_path Path to the top-level project folder (defaults to the
@@ -22,10 +22,16 @@
 #'   added to each absorbance reading, in absorbance units (default 0.0025).
 #'   Readings are capped at 0.
 #'
-#' @return Invisibly returns TRUE after writing all student assignment files
-#'   and updating metadata.
+#' @return Invisibly returns TRUE after writing one `<student_id>_data.xlsx`
+#'   file per student to the run's `assignments_output` folder.
 #' @export
-
+#'
+#' @examples
+#' \dontrun{
+#' proj <- initialiseProject()
+#' setup <- assignReactions(project_path = proj)
+#' generateAssignments(run_timestamp = setup$timestamp, project_path = proj)
+#' }
 generateAssignments <- function(
   run_timestamp,
   project_path = getOption("maudr.project_path", "."),
@@ -38,139 +44,70 @@ generateAssignments <- function(
   use_jitter = TRUE,
   jitter_sd = 0.0025
 ) {
-  # --- Locate metadata -------------------------------------------------------
-  assignment_dir <- file.path(
-    project_path,
-    "output",
-    "assignments_output",
-    run_timestamp
-  )
-  meta_file <- file.path(assignment_dir, "setup_metadata.xlsx")
-  if (!file.exists(meta_file)) {
-    stop("Metadata file not found for timestamp: ", run_timestamp)
-  }
-  meta <- readxl::read_excel(meta_file)
+  assignment_dir <- assignment_path(project_path, run_timestamp)
+  meta <- read_metadata(assignment_dir, run_timestamp)
 
-  # --- Helper functions ------------------------------------------------------
-  calculateV <- function(Vmax, Km, substrate_conc) {
-    Vmax * substrate_conc / (Km + substrate_conc)
-  }
-
-  calculateGradient <- function(Vmax, Km, substrate_conc) {
-    V <- calculateV(Vmax, Km, substrate_conc)
-    V * (enz_vol / 1e6) / cuv_vol * eps
-  }
-
-  # internal helper: generate Excel for one student
-  generateAbsVsTimeData <- function(student_id, df, output_path) {
-    df |>
-      dplyr::mutate(
-        student_id = student_id,
-        substrate_conc_char = paste0(substrate_conc, "_mM")
-      ) |>
-      dplyr::select(-inhibition_actual, -substrate_conc) |>
-      tidyr::pivot_wider(
-        names_from = substrate_conc_char,
-        values_from = absorbance
-      ) |>
-      dplyr::select(
-        student_id,
-        rxn_substrate,
-        rxn_condition,
-        rxn_time,
-        tidyselect::everything()
-      ) |>
-      writexl::write_xlsx(file.path(
-        output_path,
-        paste0(student_id, "_data.xlsx")
-      ))
-  }
-
-  # --- Simulate absorbance data ---------------------------------------------
-  # Prepare full dataset (both conditions)
-  all_data <- meta |>
+  # --- Simulate absorbance data (both conditions) ----------------------------
+  # Michaelis-Menten rate, converted to change in absorbance per minute
+  all_data <- tidyr::expand_grid(
+    meta,
+    substrate_conc = substr_conc,
+    rxn_time = time_vec
+  ) |>
     dplyr::mutate(
-      substrate_conc = list(substr_conc),
-      rxn_time = list(time_vec),
-      rxn_condition = dplyr::case_when(
-        inhibition_actual == "no_inhibition" ~ "without_inhibitor",
-        TRUE ~ "with_inhibitor"
-      )
+      rxn_condition = rxn_condition_of(inhibition_actual),
+      rate = Vmax * substrate_conc / (Km + substrate_conc),
+      absorbance = rate * (enz_vol / 1e6) / cuv_vol * eps * rxn_time
     ) |>
-    tidyr::unnest(substrate_conc) |>
-    tidyr::unnest(rxn_time) |>
-    dplyr::mutate(
-      gradient = calculateGradient(Vmax, Km, substrate_conc),
-      absorbance = gradient * rxn_time
-    )
+    dplyr::arrange(student_id, rxn_condition, substrate_conc, rxn_time)
 
-  # --- Apply deterministic jitter per student -------------------------------
+  # --- Add reproducible noise from the run seed ------------------------------
   if (use_jitter) {
-    # Recover seed from metadata for reproducibility
     seed <- unique(meta$seed)
     if (length(seed) != 1 || is.na(seed)) {
-      seed <- 1234
-    } # fallback
-
-    # Create a stable, deterministic index per student_id (student_id may be non-numeric)
-    student_map <- all_data |>
-      dplyr::distinct(student_id) |>
-      dplyr::arrange(student_id) |>
-      dplyr::mutate(student_idx = dplyr::row_number())
-
+      stop("Metadata must contain a single seed; rerun assignReactions().")
+    }
+    noise <- withr::with_seed(
+      seed,
+      stats::rnorm(nrow(all_data), mean = 0, sd = jitter_sd)
+    )
     all_data <- all_data |>
-      dplyr::left_join(student_map, by = "student_id") |>
-      dplyr::group_by(student_id) |>
-      # Ensure stable row order so the same noise draw is assigned to the same row
-      dplyr::arrange(
-        rxn_condition,
-        substrate_conc,
-        rxn_time,
-        .by_group = TRUE
-      ) |>
-      dplyr::mutate(
-        # Set seed once per student and generate additive noise for each row
-        absorbance = {
-          set.seed(seed + student_idx)
-          absorbance + rnorm(dplyr::n(), mean = 0, sd = jitter_sd)
-        }
-      ) |>
-      dplyr::ungroup() |>
-      dplyr::select(-student_idx)
+      dplyr::mutate(absorbance = absorbance + noise)
   }
 
-  all_data <- all_data |>
-    dplyr::mutate(absorbance = round(pmax(absorbance, 0), 3)) |>
+  # --- Write individual student files (inhibition type left out) -------------
+  all_data |>
+    dplyr::mutate(
+      absorbance = round(pmax(absorbance, 0), 3),
+      substrate_conc = paste0(substrate_conc, "_mM")
+    ) |>
     dplyr::select(
       student_id,
       rxn_substrate,
-      inhibition_actual,
       rxn_condition,
-      substrate_conc,
       rxn_time,
+      substrate_conc,
       absorbance
-    )
-
-  # --- Write individual student files ---------------------------------------
-  all_data |>
+    ) |>
+    tidyr::pivot_wider(names_from = substrate_conc, values_from = absorbance) |>
     dplyr::group_by(student_id) |>
-    tidyr::nest() |>
-    dplyr::mutate(output_path = assignment_dir) |>
-    purrr::pwalk(~ generateAbsVsTimeData(..1, ..2, ..3))
-
-  # --- Update metadata -------------------------------------------------------
-  meta2 <- meta |>
-    dplyr::mutate(
-      assignment_file = file.path(
-        assignment_dir,
-        paste0(student_id, "_data.xlsx")
-      ),
-      timestamp = run_timestamp
+    dplyr::group_walk(
+      \(student_data, key) {
+        writexl::write_xlsx(
+          student_data,
+          file.path(assignment_dir, paste0(key$student_id, "_data.xlsx"))
+        )
+      },
+      .keep = TRUE
     )
-  writexl::write_xlsx(meta2, meta_file)
 
   if (verbose) {
-    message("Updated metadata with assignment filenames: ", meta_file)
+    message(
+      "Wrote ",
+      dplyr::n_distinct(meta$student_id),
+      " student files to: ",
+      normalizePath(assignment_dir)
+    )
   }
 
   invisible(TRUE)

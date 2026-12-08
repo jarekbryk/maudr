@@ -73,10 +73,20 @@ generateAssignments(
 
 ## Value
 
-Invisibly returns TRUE after writing all student assignment files and
-updating metadata.
+Invisibly returns TRUE after writing one `<student_id>_data.xlsx` file
+per student to the run's `assignments_output` folder.
 
 ## Details
 
-Random measurement noise ("jitter") is optionally applied per student in
-a reproducible way based on the run seed and student ID.
+Random measurement noise ("jitter") is optionally added to every
+reading, reproducibly, using the seed saved in the run's metadata.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+proj <- initialiseProject()
+setup <- assignReactions(project_path = proj)
+generateAssignments(run_timestamp = setup$timestamp, project_path = proj)
+} # }
+```

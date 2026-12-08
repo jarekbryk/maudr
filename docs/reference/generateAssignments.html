@@ -13,7 +13,7 @@ type remains in the instructor metadata."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">maudr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,15 +109,24 @@ Readings are capped at 0.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Invisibly returns TRUE after writing all student assignment files
-and updating metadata.</p>
+    <p>Invisibly returns TRUE after writing one <code>&lt;student_id&gt;_data.xlsx</code>
+file per student to the run's <code>assignments_output</code> folder.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Random measurement noise ("jitter") is optionally applied per student in a
-reproducible way based on the run seed and student ID.</p>
+    <p>Random measurement noise ("jitter") is optionally added to every reading,
+reproducibly, using the seed saved in the run's metadata.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="va">proj</span> <span class="op">&lt;-</span> <span class="fu"><a href="initialiseProject.html">initialiseProject</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">setup</span> <span class="op">&lt;-</span> <span class="fu"><a href="assignReactions.html">assignReactions</a></span><span class="op">(</span>project_path <span class="op">=</span> <span class="va">proj</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">generateAssignments</span><span class="op">(</span>run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span>, project_path <span class="op">=</span> <span class="va">proj</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

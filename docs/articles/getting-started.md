@@ -104,13 +104,16 @@ setup <- assignReactions(
 ```
 
 The student list must contain the columns `student_no`, `first_name`,
-and `surname`. The enzyme parameters file must contain `rxn_substrate`,
-`Kcat`, `Km`, `Vmax`, `enzyme_conc`, and `inhibition_actual`. Both input
-files are automatically copied into the project’s `data/` folder.
+and `surname`. Each student is identified by `student_no` and
+`first_name`, so this combination must be unique. The enzyme parameters
+file must contain `rxn_substrate`, `inhibition_actual`, `Km` and `Vmax`
+(other columns, such as `Kcat` and `enzyme_conc` in the default table,
+are ignored). Both input files are automatically copied into the
+project’s `data/` folder.
 
 The function returns a list with two elements:
 
-- `$timestamp` — a string (e.g. `"2025-08-22_0848"`) used to identify
+- `$timestamp` — a string (e.g. `"2025-08-22_084812"`) used to identify
   this run in later steps
 - `$metadata` — the full student–reaction assignment table
 
@@ -152,7 +155,12 @@ reads each student’s Excel file and produces:
   fitted curve)
 - Lineweaver-Burk plot (both conditions, with fitted regression lines
   and equations)
-- A summary table of estimated K_(m) and V_(max) per condition
+- A summary table of estimated K_(m) (mM) and V_(max) (ΔAbs/min) per
+  condition
+
+It also writes `answer_key.xlsx`, with one row per student: the assigned
+inhibition type and K_(m), and the fitted K_(m) and V_(max) for both
+conditions.
 
 ``` r
 
@@ -197,17 +205,28 @@ generateAnswers(run_timestamp = setup$timestamp, output_files = "both")
 
 To use an enzyme other than ADH, provide a custom `enzyme_file` with the
 required columns. The `inhibition_actual` column must contain at least
-one non-`"no_inhibition"` value; `"no_inhibition"` rows are used
-internally to represent the uninhibited condition and are generated
-automatically.
+one inhibition type, and the table needs a row for every substrate with
+every inhibition type, plus a `"no_inhibition"` row for each substrate
+(the uninhibited reaction).
+[`assignReactions()`](https://github.com/jarekbryk/maudr/reference/assignReactions.md)
+stops with an error naming any missing rows.
+
+`Vmax` is the maximal reaction rate, in units of product concentration
+per unit of time. In the default ADH table it is calculated as
+`Kcat × enzyme_conc × 4`, because yeast alcohol dehydrogenase has four
+active sites. For another enzyme, multiply by its own number of active
+sites.
 
 ------------------------------------------------------------------------
 
 ## Reproducibility
 
 [`assignReactions()`](https://github.com/jarekbryk/maudr/reference/assignReactions.md)
-accepts a `seed` argument (default `1234`) which controls both the
-random assignment of students to conditions and the noise added in
+accepts a `seed` argument which controls both the random assignment of
+students to conditions and the noise added in
 [`generateAssignments()`](https://github.com/jarekbryk/maudr/reference/generateAssignments.md).
-Setting the same seed on the same student list will always produce
-identical assignments and data files.
+By default (`seed = NULL`) a random seed is chosen and saved in
+`setup_metadata.xlsx`, so a new run on the same class list gives new
+data. Passing that seed again on the same student list produces
+identical assignments and data files. Your own R session’s random
+numbers are not affected.

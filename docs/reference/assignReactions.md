@@ -27,7 +27,8 @@ assignReactions(
 
 - enzyme_file:
 
-  Optional path to Excel file containing enzyme parameters (e.g.
+  Optional path to Excel file containing enzyme parameters, with columns
+  `rxn_substrate`, `inhibition_actual`, `Km` and `Vmax` (e.g.
   `reaction_parameters.xlsx`).
 
 - project_path:
@@ -64,6 +65,11 @@ Invisibly returns a list with:
 
 If no input files are provided, demo datasets bundled with the package
 are used automatically.
+
+Each student is identified by `student_no` and `first_name` (for example
+`U123444_MAUD`); these identifiers must be unique. The enzyme parameters
+file must contain a row for every combination of substrate and
+inhibition type, including a `"no_inhibition"` row for each substrate.
 
 ## Examples
 

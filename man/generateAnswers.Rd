@@ -14,7 +14,7 @@ generateAnswers(
 \arguments{
 \item{run_timestamp}{Timestamp string (YYYY-MM-DD_HHMMSS) from assignReactions().}
 
-\item{output_files}{One of "separate", "single", or "both". Default "single".}
+\item{output_files}{One of "single", "separate", or "both". Default "single".}
 
 \item{project_path}{Path to the top-level project folder (defaults to the
 path registered by \code{\link[=initialiseProject]{initialiseProject()}}, falling back to ".").}
@@ -27,11 +27,24 @@ one row per student with the assigned inhibition type and Km, and the
 fitted Km and Vmax for both conditions (as shown on the answer sheets).
 }
 \description{
-Reads student assignment files, estimates rates and (optionally) Km/Vmax,
-and renders per-student answer pages with:
+Reads student assignment files, estimates rates and Km/Vmax, and renders
+per-student answer pages with:
 \itemize{
 \item Absorbance vs time (faceted by rxn_condition)
-\item Michaelis-Menten (both conditions on one plot; optional nls fit)
+\item Michaelis-Menten (both conditions on one plot, with fitted nls curves)
 \item Lineweaver-Burk (both conditions on one plot; fitted lm lines)
+}
+}
+\details{
+Rates and fitted Vmax are in absorbance units per minute (\eqn{\Delta}Abs/min),
+as students would calculate them from their data; they are not in the units
+of \code{Vmax} in the enzyme parameters file. Km is in mM.
+}
+\examples{
+\dontrun{
+proj <- initialiseProject()
+setup <- assignReactions(project_path = proj)
+generateAssignments(run_timestamp = setup$timestamp, project_path = proj)
+generateAnswers(run_timestamp = setup$timestamp, project_path = proj)
 }
 }

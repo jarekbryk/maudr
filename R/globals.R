@@ -8,21 +8,15 @@ utils::globalVariables(c(
   "rxn_condition",
   "rxn_time",
   "substrate_conc",
-  "substrate_label",
   "absorbance",
-  "gradient",
   "rate",
   "Vmax",
   "Km",
   "inhibition_actual",
-  "assignment_file",
-  "timestamp",
   # assignReactions: .id column created by tidyr::uncount()
   "id",
-  # generateAssignments: intermediate mutate columns
-  "substrate_conc_char",
-  "student_idx",
-  # generateAnswers: nested list-columns selected via dplyr::select()
+  # generateAnswers: nested list-columns
+  "data",
   "rates",
   "est",
   "abs_vs_time_plot",
@@ -30,18 +24,17 @@ utils::globalVariables(c(
   "lb_plot",
   "table1",
   "table2",
-  # generateAnswers plotAbsVsTime: aes column created in mutate
-  "substrate_f",
-  # generateAnswers plotLB: aes columns and lm-derived variables
+  # generateAnswers plot_lb: aes columns and fitted line
   "x",
   "y",
   "intercept",
   "slope",
-  # generateAnswers plotLB: ggpmisc after_stat computed variables
+  # generateAnswers plot_lb: ggpmisc after_stat computed variables
   "eq.label",
   "rr.label",
-  # generateAnswers answer key: pivoted columns
+  # generateAnswers answer key
   "condition",
+  "Km_assigned",
   "inhibition_assigned",
   "Km_assigned_uninhibited",
   "Km_assigned_inhibited",

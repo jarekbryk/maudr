@@ -15,7 +15,7 @@ a metadata Excel file to the timestamped assignments_output folder.'></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">maudr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,7 +69,8 @@ with columns <code>student_no</code>, <code>first_name</code>, and <code>surname
 
 <dt id="arg-enzyme-file">enzyme_file<a class="anchor" aria-label="anchor" href="#arg-enzyme-file"></a></dt>
 <dd><p>Optional path to Excel file containing enzyme
-parameters (e.g. <code>reaction_parameters.xlsx</code>).</p></dd>
+parameters, with columns <code>rxn_substrate</code>, <code>inhibition_actual</code>, <code>Km</code> and
+<code>Vmax</code> (e.g. <code>reaction_parameters.xlsx</code>).</p></dd>
 
 
 <dt id="arg-project-path">project_path<a class="anchor" aria-label="anchor" href="#arg-project-path"></a></dt>
@@ -102,6 +103,10 @@ by passing that seed.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>If no input files are provided, demo datasets bundled with the package
 are used automatically.</p>
+<p>Each student is identified by <code>student_no</code> and <code>first_name</code> (for example
+<code>U123444_MAUD</code>); these identifiers must be unique. The enzyme parameters
+file must contain a row for every combination of substrate and inhibition
+type, including a <code>"no_inhibition"</code> row for each substrate.</p>
     </div>
 
     <div class="section level2">

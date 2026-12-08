@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">maudr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -144,17 +144,20 @@ file:</p>
 <span>  enzyme_file  <span class="op">=</span> <span class="st">"~/Documents/my_enzyme_params.xlsx"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>The student list must contain the columns <code>student_no</code>,
-<code>first_name</code>, and <code>surname</code>. The enzyme parameters
-file must contain <code>rxn_substrate</code>, <code>Kcat</code>,
-<code>Km</code>, <code>Vmax</code>, <code>enzyme_conc</code>, and
-<code>inhibition_actual</code>. Both input files are automatically
-copied into the project’s <code>data/</code> folder.</p>
+<code>first_name</code>, and <code>surname</code>. Each student is
+identified by <code>student_no</code> and <code>first_name</code>, so
+this combination must be unique. The enzyme parameters file must contain
+<code>rxn_substrate</code>, <code>inhibition_actual</code>,
+<code>Km</code> and <code>Vmax</code> (other columns, such as
+<code>Kcat</code> and <code>enzyme_conc</code> in the default table, are
+ignored). Both input files are automatically copied into the project’s
+<code>data/</code> folder.</p>
 <p>The function returns a list with two elements:</p>
 <ul>
 <li>
 <code>$timestamp</code> — a string
-(e.g. <code>"2025-08-22_0848"</code>) used to identify this run in later
-steps</li>
+(e.g. <code>"2025-08-22_084812"</code>) used to identify this run in
+later steps</li>
 <li>
 <code>$metadata</code> — the full student–reaction assignment
 table</li>
@@ -193,9 +196,12 @@ concentration)</li>
 fitted curve)</li>
 <li>Lineweaver-Burk plot (both conditions, with fitted regression lines
 and equations)</li>
-<li>A summary table of estimated K<sub>m</sub> and V<sub>max</sub> per
-condition</li>
+<li>A summary table of estimated K<sub>m</sub> (mM) and V<sub>max</sub>
+(ΔAbs/min) per condition</li>
 </ul>
+<p>It also writes <code>answer_key.xlsx</code>, with one row per
+student: the assigned inhibition type and K<sub>m</sub>, and the fitted
+K<sub>m</sub> and V<sub>max</sub> for both conditions.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/generateAnswers.html">generateAnswers</a></span><span class="op">(</span>run_timestamp <span class="op">=</span> <span class="va">setup</span><span class="op">$</span><span class="va">timestamp</span><span class="op">)</span></span></code></pre></div>
 <p>By default a single combined PDF
@@ -232,20 +238,28 @@ condition</li>
 <p>To use an enzyme other than ADH, provide a custom
 <code>enzyme_file</code> with the required columns. The
 <code>inhibition_actual</code> column must contain at least one
-non-<code>"no_inhibition"</code> value; <code>"no_inhibition"</code>
-rows are used internally to represent the uninhibited condition and are
-generated automatically.</p>
+inhibition type, and the table needs a row for every substrate with
+every inhibition type, plus a <code>"no_inhibition"</code> row for each
+substrate (the uninhibited reaction). <code><a href="../reference/assignReactions.html">assignReactions()</a></code>
+stops with an error naming any missing rows.</p>
+<p><code>Vmax</code> is the maximal reaction rate, in units of product
+concentration per unit of time. In the default ADH table it is
+calculated as <code>Kcat × enzyme_conc × 4</code>, because yeast alcohol
+dehydrogenase has four active sites. For another enzyme, multiply by its
+own number of active sites.</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h2>
 <p><code><a href="../reference/assignReactions.html">assignReactions()</a></code> accepts a <code>seed</code> argument
-(default <code>1234</code>) which controls both the random assignment of
-students to conditions and the noise added in
-<code><a href="../reference/generateAssignments.html">generateAssignments()</a></code>. Setting the same seed on the same
-student list will always produce identical assignments and data
-files.</p>
+which controls both the random assignment of students to conditions and
+the noise added in <code><a href="../reference/generateAssignments.html">generateAssignments()</a></code>. By default
+(<code>seed = NULL</code>) a random seed is chosen and saved in
+<code>setup_metadata.xlsx</code>, so a new run on the same class list
+gives new data. Passing that seed again on the same student list
+produces identical assignments and data files. Your own R session’s
+random numbers are not affected.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">maudr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,12 +68,12 @@
 <div class="section level3">
 <h3 id="introduction-1">Introduction<a class="anchor" aria-label="anchor" href="#introduction-1"></a>
 </h3>
-<p>The package uses enzyme kinetic parameters for <em>S. cerevisiae</em> alcohol dehydrogenase, as established in a <a href="https://www.jbc.org/article/S0021-9258(18)61419-X/pdf" class="external-link">1987 publication by Ganzhorn <em>et al.</em></a>. An Excel file with the parameters for ADH and its inhibitors is provided by default (<code>reaction_parameters.xlsx</code>), however, parameters for other enzymes and inhibitors can be provided by the user, as long as the column names remain unchanged (Fig. 1.):</p>
+<p>The package uses enzyme kinetic parameters for <em>S. cerevisiae</em> alcohol dehydrogenase, as established in a <a href="https://www.jbc.org/article/S0021-9258(18)61419-X/pdf" class="external-link">1987 publication by Ganzhorn <em>et al.</em></a>. An Excel file with the parameters for ADH and its inhibitors is provided by default (<code>reaction_parameters.xlsx</code>), however, parameters for other enzymes and inhibitors can be provided by the user, as long as the column names remain unchanged (Fig. 1.). The table needs a row for every substrate with every inhibition type, plus a <code>no_inhibition</code> row for each substrate. <code>Vmax</code> is the maximal reaction rate, in units of product concentration per unit of time. In the default table it is calculated as <code>Kcat × enzyme_conc × 4</code>, because yeast alcohol dehydrogenase has four active sites; for another enzyme, use its own number of active sites:</p>
 <div class="float">
 <img src="reference/figures/example_reaction_parameters_file.png" alt="Fig. 1.: Reaction parameters table (this is the default ADH table included with the package; it is also used in demo mode).  "><div class="figcaption">Fig. 1.: Reaction parameters table (this is the default ADH table included with the package; it is also used in demo mode).<br><br>
 </div>
 </div>
-<p>If the default parameters are used, the only input file required for the package is an Excel file with a list of students for whom the datasets will be generated and analysed. This file must have one row per student, with the following column headers (Fig. 2.):</p>
+<p>If the default parameters are used, the only input file required for the package is an Excel file with a list of students for whom the datasets will be generated and analysed. This file must have one row per student, with the following column headers (Fig. 2.). Each student is identified by <code>student_no</code> and <code>first_name</code>, so this combination must be unique:</p>
 <div class="float">
 <img src="reference/figures/example_student_list_file.png" alt="Fig. 2.: Example student list (this list is included for the demo mode).  "><div class="figcaption">Fig. 2.: Example student list (this list is included for the demo mode).<br><br>
 </div>
@@ -94,7 +94,7 @@
 <h3 id="assignreactions">
 <code>assignReactions()</code><a class="anchor" aria-label="anchor" href="#assignreactions"></a>
 </h3>
-<p>Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the <code>reaction_parameters.xlsx file</code>. This table is deposited in the <code>output/assignments_output</code> folder in the top-level project folder created by <code><a href="reference/initialiseProject.html">initialiseProject()</a></code>. A random seed is chosen for each run (unless one is provided) and saved in the metadata, so any run can be repeated exactly.</p>
+<p>Takes a list of students and a table with enzyme parameters and creates a metadata table with an assignment of every student-to-reaction conditions, randomly drawn from the <code>reaction_parameters.xlsx</code> file. This table is deposited in the <code>output/assignments_output</code> folder in the top-level project folder created by <code><a href="reference/initialiseProject.html">initialiseProject()</a></code>. A random seed is chosen for each run (unless one is provided) and saved in the metadata, so any run can be repeated exactly.</p>
 <p>If neither of the input files are provided, this function runs in a demo mode, using a provided list of four imaginary students and enzyme parameters for the ADH to proceed.</p>
 <p>The output of <code><a href="reference/assignReactions.html">assignReactions()</a></code> is a list with a timestamp and the metadata table with student-reaction assignments. The timestamp is used as an input for the next function and serves as a unique identifier for each run of the package.</p>
 </div>
@@ -102,7 +102,7 @@
 <h3 id="generateassignments">
 <code>generateAssignments()</code><a class="anchor" aria-label="anchor" href="#generateassignments"></a>
 </h3>
-<p>Takes the timestamp from <code><a href="reference/assignReactions.html">assignReactions()</a></code> as input (and, invisibly, the student-reaction assignments table) and produces Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. A small amount of random noise (SD 0.0025 absorbance units by default, readings capped at 0) makes every student’s file unique while keeping the inhibition type clear. The files are deposited in the <code>output/assignments_output</code> folder with a given timestamp.</p>
+<p>Takes the timestamp from <code><a href="reference/assignReactions.html">assignReactions()</a></code> as input, reads the student-reaction assignments saved for that run, and produces an Excel file for each student with absorbances for the reactions with their assigned substrate and inhibitor. A small amount of random noise (SD 0.0025 absorbance units by default, readings capped at 0) makes every student’s file unique while keeping the inhibition type clear. The files are deposited in the <code>output/assignments_output</code> folder with a given timestamp.</p>
 <div class="float">
 <img src="reference/figures/example_student_assignment_file.png" alt="Fig. 3.: Example student assignment file.  "><div class="figcaption">Fig. 3.: Example student assignment file.<br><br>
 </div>
@@ -113,7 +113,7 @@
 <code>generateAnswers()</code><a class="anchor" aria-label="anchor" href="#generateanswers"></a>
 </h3>
 <p>Takes the timestamp as input and produces a PDF answer sheet for each student’s data: absorbance vs time, Michaelis-Menten and Lineweaver-Burk plots, and the estimated Km and Vmax. The PDFs can be generated individually for each student, all together in a single file, or both. It also writes <code>answer_key.xlsx</code>, one row per student with the assigned inhibition type and Km and the fitted Km and Vmax, for marking. Everything is deposited in the <code>output/answers_output</code> folder with a given timestamp.</p>
-<p>Km and Vmax are estimated by non-linear fitting of the Michaelis-Menten equation. Students who calculate them from a Lineweaver-Burk plot (e.g. in Excel) may get values that differ by a few percent.</p>
+<p>Km and Vmax are estimated by non-linear fitting of the Michaelis-Menten equation. Students who calculate them from a Lineweaver-Burk plot (e.g. in Excel) may get values that differ by a few percent. Rates and the fitted Vmax are in absorbance units per minute (ΔAbs/min), as students would calculate them from their data, so they are not directly comparable with <code>Vmax</code> in the parameters table; Km is in mM.</p>
 <div class="float">
 <img src="reference/figures/example_answer_file.png" alt="Fig. 4.: Example answer file.  "><div class="figcaption">Fig. 4.: Example answer file.<br><br>
 </div>
@@ -195,7 +195,7 @@
 <ul class="list-unstyled">
 <li>Jarek Bryk <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-2791-9709" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Lewis Ward <br><small class="roles"> Author </small>   </li>
-<li>Richard Bingham <br><small class="roles"> Author </small>   </li>
+<li>Richard Bingham <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0003-3805-0364" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
